@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>數位生態水族箱：程式作品集</title>
+    <!-- 載入 p5.js 核心庫 -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.9.0/p5.min.js"></script>
+    <style>
+        body {
+            margin: 0;
+            font-family: 'Helvetica Neue', Arial, sans-serif;
+            background-color: #050f1e;
+            color: white;
+            overflow: hidden;
+        }
+
+        .app-container {
+            display: flex;
+            height: 100vh;
+            padding: 20px;
+            align-items: center;
+            box-sizing: border-box;
+        }
+        
+        /* 氣泡選單按鈕 */
+        nav#bubble-menu {
+            width: 150px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            gap: 15px;
+        }
+
+        .bubble-btn {
+            width: 100px;
+            height: 100px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(15px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            color: #4ecdc4;
+            font-size: 13px;
+            cursor: pointer;
+            transition: all 0.4s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+            animation: float 3s ease-in-out infinite;
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-10px); }
+        }
+
+        .bubble-btn:hover {
+            background: rgba(78, 205, 196, 0.2);
+            border-color: #4ecdc4;
+            transform: scale(1.1);
+            color: white;
+        }
+    </style>
+</head>
+<body>
+    <div class="app-container">
+        <nav id="bubble-menu">
+            <button class="bubble-btn" onclick="evolve(1)">第一週</button>
+            <button class="bubble-btn" onclick="evolve(2)">第二週</button>
+            <button class="bubble-btn" onclick="evolve(3)">第三週</button>
+            <button class="bubble-btn" onclick="evolve(4)">第四週</button>
+            <button class="bubble-btn" onclick="evolve(5)">第五週</button>
+        </nav>
+    </div>
+
+    <script src="PortfolioAquarium.js"></script>
+    <script>
+        function evolve(level) {
+            if (window.evolveEcosystem) {
+                window.evolveEcosystem(level);
+            }
+        }
+    </script>
+</body>
+</html>
