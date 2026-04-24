@@ -14,10 +14,7 @@ let bgGraphics; // 用於緩存背景漸層
 
 function setup() {
   let canvas = createCanvas(windowWidth, windowHeight);
-  canvas.style('position', 'fixed');
-  canvas.style('top', '0');
-  canvas.style('left', '0');
-  canvas.style('z-index', '-1');
+  canvas.parent('canvas-container'); // 確保畫布定位在 HTML 預留的背景容器
 
   // 效能優化：預先繪製背景漸層
   bgGraphics = createGraphics(width, height);
@@ -27,10 +24,11 @@ function setup() {
 
   // 演化機制全域函式
   window.evolveEcosystem = (level) => {
-    currentLevel = level;
-    initializeEcosystem(level);
+    // 確保轉為整數
+    currentLevel = parseInt(level);
+    initializeEcosystem(currentLevel);
     // 切換等級時觸發大量演化氣泡
-    for (let i = 0; i < 20; i++) bubbleSwarm.push(new Bubble(random(width), height));
+    for (let i = 0; i < 30; i++) bubbleSwarm.push(new Bubble(random(width), height + random(50)));
   };
 }
 
@@ -57,9 +55,10 @@ function draw() {
   // 使用緩存的背景圖，大幅提升效能
   image(bgGraphics, 0, 0);
   
-  // 第一週就有氣泡，但隨週次增加頻率
-  if (currentLevel >= 2 && frameCount % 20 === 0) {
-    bubbleSwarm.push(new Bubble());
+  // 演化邏輯：等級越高，自然產生的氣泡頻率越高 (Level 1: 60幀/顆 -> Level 5: 12幀/顆)
+  let bubbleRate = floor(map(currentLevel, 1, 5, 60, 12));
+  if (frameCount % bubbleRate === 0) {
+    bubbleSwarm.push(new Bubble(random(width), height + 20));
   }
 
   for (let i = bubbleSwarm.length - 1; i >= 0; i--) {
@@ -110,23 +109,21 @@ class Seaweed {
   }
 
   display() {
-    // 演化邏輯：Level 1-2 高度固定且短，Level 3 以上長高
-    let hScale = (currentLevel >= 3) ? 70 : 30;
-    let targetH = this.baseH + (currentLevel - 1) * hScale;
+    // 演化邏輯：高度隨等級平滑成長
+    let targetH = this.baseH + map(currentLevel, 1, 5, 20, 250);
     
-    // 筆記要求：使用 lerpColor 處理色彩演進
     let startColor = color(20, 50, 40, 180);
     let endColor = color(80, 255, 180, 200);
     let c = lerpColor(startColor, endColor, map(currentLevel, 1, 5, 0, 1));
     
-    fill(c); 
+    fill(c);
     noStroke();
     
     beginShape();
     for (let i = 0; i <= 8; i++) {
       let yPos = map(i, 0, 8, this.y, this.y - targetH);
-      // 演化邏輯：Level 1-2 是靜態的 (sway 為 0)，Level 3+ 啟動 sin() 律動
-      let swayMultiplier = (currentLevel >= 3) ? (i * map(currentLevel, 3, 5, 4, 8)) : 0;
+      // 演化邏輯：即使是 Level 1 也有微小律動 (0.5)，等級越高擺動幅度越大
+      let swayMultiplier = i * map(currentLevel, 1, 5, 0.5, 8);
       let sway = sin(frameCount * 0.02 + this.offset + i * 0.2) * swayMultiplier;
       
       let w = map(i, 0, 8, 12, 1); // 頂端收窄
@@ -134,7 +131,7 @@ class Seaweed {
     }
     for (let i = 8; i >= 0; i--) {
       let yPos = map(i, 0, 8, this.y, this.y - targetH);
-      let swayMultiplier = (currentLevel >= 3) ? (i * map(currentLevel, 3, 5, 4, 8)) : 0;
+      let swayMultiplier = i * map(currentLevel, 1, 5, 0.5, 8);
       let sway = sin(frameCount * 0.02 + this.offset + i * 0.2) * swayMultiplier;
       
       let w = map(i, 0, 8, 12, 1);

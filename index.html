@@ -7,10 +7,17 @@
     <!-- 載入 p5.js 核心庫 -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.9.0/p5.min.js"></script>
     <style>
+        :root {
+            --primary-aqua: #4ecdc4;
+            --bg-dark: #050f1e;
+            --glass-bg: rgba(255, 255, 255, 0.05);
+            --glass-border: rgba(255, 255, 255, 0.1);
+        }
+
         body {
             margin: 0;
             font-family: 'Helvetica Neue', Arial, sans-serif;
-            background-color: #050f1e;
+            background-color: var(--bg-dark);
             color: white;
             overflow: hidden;
         }
@@ -19,14 +26,55 @@
             display: flex;
             height: 100vh;
             padding: 20px;
+            position: relative;
+            z-index: 10;
             align-items: center;
             box-sizing: border-box;
+            pointer-events: none; /* 允許點擊穿透到畫布，除非是互動元件 */
+        }
+
+        /* 專案資訊卡片 */
+        #project-card {
+            position: absolute;
+            right: 5%;
+            width: 65vw;
+            height: 80vh;
+            padding: 20px;
+            background: var(--glass-bg);
+            backdrop-filter: blur(20px);
+            border: 1px solid var(--glass-border);
+            border-radius: 20px;
+            pointer-events: auto;
+            opacity: 0;
+            transform: translateX(20px);
+            transition: all 0.5s ease;
+            visibility: hidden;
+            display: flex;
+            flex-direction: column;
+            box-shadow: 0 20px 50px rgba(0,0,0,0.5);
+            z-index: 100; /* 確保在最前方 */
+        }
+
+        #project-card.active {
+            opacity: 1;
+            transform: translateX(0);
+            visibility: visible;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+        }
+
+        #canvas-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            z-index: -1; /* 確保畫布在背景 */
         }
         
         /* 氣泡選單按鈕 */
         nav#bubble-menu {
             width: 150px;
-            display: flex;
+            display: flex; /* 恢復選單點擊 */
             flex-direction: column;
             justify-content: center;
             gap: 15px;
@@ -35,11 +83,12 @@
         .bubble-btn {
             width: 100px;
             height: 100px;
+            pointer-events: auto; /* 確保按鈕可點擊 */
             border-radius: 50%;
-            background: rgba(255, 255, 255, 0.05);
+            background: var(--glass-bg);
             backdrop-filter: blur(15px);
-            border: 1px solid rgba(255, 255, 255, 0.1);
-            color: #4ecdc4;
+            border: 1px solid var(--glass-border);
+            color: var(--primary-aqua);
             font-size: 13px;
             cursor: pointer;
             transition: all 0.4s ease;
@@ -51,6 +100,11 @@
             animation: float 3s ease-in-out infinite;
         }
 
+        /* 增加動態感：讓每個氣泡漂浮時間錯開 */
+        .bubble-btn:nth-child(2n) { animation-delay: 0.5s; }
+        .bubble-btn:nth-child(3n) { animation-delay: 1.2s; }
+        .bubble-btn:nth-child(4n) { animation-delay: 0.8s; }
+
         @keyframes float {
             0%, 100% { transform: translateY(0px); }
             50% { transform: translateY(-10px); }
@@ -58,30 +112,91 @@
 
         .bubble-btn:hover {
             background: rgba(78, 205, 196, 0.2);
-            border-color: #4ecdc4;
+            border-color: var(--primary-aqua);
             transform: scale(1.1);
             color: white;
+        }
+
+        /* 內嵌網頁樣式 */
+        .iframe-container {
+            flex-grow: 1;
+            width: 100%;
+            border-radius: 12px;
+            overflow: hidden;
+            background: rgba(0, 0, 0, 0.2);
+            background-image: radial-gradient(circle, rgba(255,255,255,0.05) 1px, transparent 1px);
+            background-size: 20px 20px;
+            border: 1px solid var(--glass-border);
+        }
+
+        #project-iframe {
+            width: 100%;
+            height: 100%;
+            border: none;
+            /* 優化內嵌網頁的滾動條 */
+            color-scheme: dark;
         }
     </style>
 </head>
 <body>
+    <div id="canvas-container"></div>
+    
     <div class="app-container">
         <nav id="bubble-menu">
-            <button class="bubble-btn" onclick="evolve(1)">第一週</button>
-            <button class="bubble-btn" onclick="evolve(2)">第二週</button>
-            <button class="bubble-btn" onclick="evolve(3)">第三週</button>
-            <button class="bubble-btn" onclick="evolve(4)">第四週</button>
-            <button class="bubble-btn" onclick="evolve(5)">第五週</button>
+            <button class="bubble-btn" data-level="1">第一週</button>
+            <button class="bubble-btn" data-level="2">第二週</button>
+            <button class="bubble-btn" data-level="3">第三週</button>
+            <button class="bubble-btn" data-level="4">第四週</button>
+            <button class="bubble-btn" data-level="5">第五週</button>
         </nav>
+
+        <div id="project-card">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
+                <h2 id="project-title" style="color: var(--primary-aqua); margin: 0; font-size: 1.2rem;">作品展示</h2>
+            </div>
+            <div class="iframe-container">
+                <iframe id="project-iframe" src="" title="Project View"></iframe>
+            </div>
+        </div>
     </div>
 
     <script src="PortfolioAquarium.js"></script>
     <script>
-        function evolve(level) {
-            if (window.evolveEcosystem) {
-                window.evolveEcosystem(level);
-            }
-        }
+        const projectLinks = {
+            "1": { title: "第一週", url: "https://kexiaohan0817.github.io/20260316/" },
+            "2": { title: "第二週", url: "https://kexiaohan0817.github.io/20260323/" },
+            "3": { title: "第三週", url: "https://kexiaohan0817.github.io/20260330/" },
+            "4": { title: "第四週", url: "https://kexiaohan0817.github.io/202604131/" },
+            "5": { title: "第五週", url: "https://kexiaohan0817.github.io/0420/" }
+        };
+
+        document.querySelectorAll('.bubble-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const level = btn.getAttribute('data-level');
+                if (window.evolveEcosystem) window.evolveEcosystem(level);
+                
+                const card = document.getElementById('project-card');
+                const iframe = document.getElementById('project-iframe');
+                const title = document.getElementById('project-title');
+                
+                if (projectLinks[level]) {
+                    // 重置 iframe 內容，確保切換時有乾淨的過渡
+                    iframe.src = "about:blank";
+                    card.classList.add('active');
+                    title.textContent = projectLinks[level].title;
+                    
+                    // 核心改進：使用 URL 物件處理時間戳記，確保連結 100% 刷新
+                    setTimeout(() => {
+                        const freshUrl = new URL(projectLinks[level].url);
+                        freshUrl.searchParams.set('t', Date.now());
+                        iframe.src = freshUrl.toString();
+                    }, 50);
+                } else {
+                    card.classList.remove('active');
+                    iframe.src = ""; // 隱藏時清空內容，節省系統效能並停止該網頁聲音
+                }
+            });
+        });
     </script>
 </body>
 </html>
